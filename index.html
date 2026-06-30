@@ -1,0 +1,1871 @@
+﻿
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מבצע קוד האקרים - אפליקציית המשחק הרשמית (17 שלבים מעודכנים)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Share+Tech+Mono&family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'Rubik', 'sans-serif'],
+                        mono: ['Share Tech Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .cyber-grid {
+            background-image: linear-gradient(rgba(6, 182, 212, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.35);
+        }
+
+        .glow-red {
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.5);
+        }
+
+        .glow-green {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.35);
+        }
+
+        .text-glow-cyan {
+            text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+        }
+
+        .text-glow-green {
+            text-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+        }
+
+        .text-glow-red {
+            text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+        }
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 3px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #06b6d4;
+            }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen cyber-grid overflow-x-hidden relative">
+
+    <!-- CRITICAL ALARM OVERLAY -->
+    <div id="alarm-overlay" class="fixed inset-0 bg-red-600/30 z-50 transition-opacity duration-300 items-center justify-center hidden">
+        <div class="bg-slate-950/90 border-4 border-red-500 rounded-3xl p-8 max-w-lg text-center glow-red m-4">
+            <span class="text-6xl animate-bounce block mb-4">🚨</span>
+            <h2 class="text-3xl font-black text-red-500 text-glow-red mb-2">אזהרה: פרצת אבטחה גלובלית</h2>
+            <p class="text-slate-300 text-lg mb-6">מערכת ההגנה של המחשב המרכזית קרובה לקריסה סופית! הזדרזו לפצח את הקוד!</p>
+            <button onclick="dismissAlarm()" class="px-6 py-2 bg-red-500 text-slate-950 font-bold rounded-lg hover:bg-red-400 transition-all">השתק אזעקה</button>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div class="min-h-screen flex flex-col">
+
+        <!-- HEADER -->
+        <header class="border-b border-slate-800 bg-slate-950/95 backdrop-blur-md sticky top-0 z-40 px-4 py-3">
+            <div class="max-w-7xl mx-auto flex items-center justify-between">
+                <!-- Branding -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+                    <div class="bg-gradient-to-tr from-cyan-500 to-emerald-500 p-2 rounded-xl shadow-lg shadow-cyan-500/10">
+                        <span class="text-2xl">💻</span>
+                    </div>
+                    <div>
+                        <h1 class="text-md sm:text-lg font-black tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">MISSION: LOCKDOWN</h1>
+                        <p class="text-xs text-slate-400 font-mono">CAMP SECURITY OVERRIDE // 17 LAYERS REVISED EDITION</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Controls -->
+                <div class="flex items-center gap-2">
+                    <!-- Audio Control -->
+                    <button onclick="toggleAudio()" id="audio-toggle-btn" class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-400 hover:border-cyan-500 transition-all" title="השתק/הפעל שמע">
+                        🔊
+                    </button>
+                    <!-- Home Button -->
+                    <button onclick="goHome()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all">
+                        🏠 מסך ראשי
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEWS -->
+        <div class="flex-grow flex items-center justify-center p-4">
+
+            <!-- 1. LANDING / SELECTION SCREEN -->
+            <section id="view-landing" class="max-w-3xl w-full bg-slate-900/80 border border-slate-800 rounded-3xl p-6 md:p-10 shadow-2xl relative overflow-hidden backdrop-blur-sm">
+                <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-cyan-500 to-indigo-500"></div>
+
+                <div class="text-center mb-8">
+                    <span class="text-5xl block mb-3">🛡️</span>
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-100 tracking-wide mb-2">מערכת קוד האקרים</h2>
+                    <p class="text-slate-400 max-w-lg mx-auto">מערכות המחנה ננעלו! בחרו את אופן הפעלת המשימה כדי להתחיל בפיצוח 17 שכבות האבטחה (ללא רמזים ומחשבונים מובנים).</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Option A: Player Interactive Mode -->
+                    <button onclick="startPlayerMode()" class="group text-right bg-slate-950 hover:bg-cyan-950/20 border-2 border-slate-800 hover:border-cyan-500/50 rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between glow-cyan">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-3xl bg-cyan-500/10 p-3 rounded-xl border border-cyan-500/20">🧩</span>
+                                <span class="text-xs font-mono font-bold text-cyan-400 bg-cyan-950 px-2.5 py-1 rounded-full">מצב אתגר</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-cyan-400 mb-2">משחק אינטראקטיבי מלא</h3>
+                            <p class="text-slate-400 text-sm leading-relaxed">פתרון 17 שכבות אבטחה מאתגרות וקשות ישירות על המסך. דורש מתמטיקה מורכבת, לוגיקה, צפנים בינאריים וריכוז שיא.</p>
+                        </div>
+                        <span class="text-xs font-bold text-cyan-400/80 mt-6 group-hover:translate-x-[-4px] transition-transform">בואו נתחיל לפצח ←</span>
+                    </button>
+
+                    <!-- Option B: Game Master Dashboard (Projector) -->
+                    <button onclick="startAdminMode()" class="group text-right bg-slate-950 hover:bg-emerald-950/20 border-2 border-slate-800 hover:border-emerald-500/50 rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-3xl bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">📢</span>
+                                <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950 px-2.5 py-1 rounded-full">לוח הקרנה</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-emerald-400 mb-2">לוח הקרנה ומעקב (17 שלבים)</h3>
+                            <p class="text-slate-400 text-sm leading-relaxed">להקרנה על מקרן בכיתה! מעקב בשידור חי אחרי התקדמות הקבוצות בשטח (L1 עד L17), טיימר מרכזי של 70 דקות, סאונדבורד ואזעקות סייבר.</p>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-400/80 mt-6 group-hover:translate-x-[-4px] transition-transform">פתח את לוח השליטה ←</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. PLAYER INTERACTIVE GAMEPLAY -->
+            <section id="view-player" class="hidden max-w-4xl w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
+                <!-- Top Status info -->
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 pb-4 border-b border-slate-800">
+                    <div>
+                        <span class="text-xs text-slate-500 font-mono uppercase tracking-wider">שם הצוות הפעיל</span>
+                        <h3 id="player-team-name" class="text-lg font-bold text-cyan-400">האקרי העל</h3>
+                    </div>
+                    <!-- Big Timer with built-in adjustments (Default is 70 minutes) -->
+                    <div class="bg-slate-950/80 px-5 py-2.5 rounded-xl border border-red-500/30 flex flex-col items-center gap-1.5">
+                        <div class="flex items-center gap-3">
+                            <span class="text-red-500 animate-pulse text-xl">⏱️</span>
+                            <div>
+                                <div class="text-xs text-slate-500 font-mono">זמן נותר לנטרול</div>
+                                <div id="player-timer" class="text-2xl font-mono font-black text-red-500 tracking-wider">70:00</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-1.5 text-[10px]">
+                            <button onclick="adjustPlayerTimer(60)" class="px-2 py-0.5 bg-slate-900 hover:bg-slate-880 border border-slate-700 text-slate-300 rounded hover:text-cyan-400 transition-all font-bold">+1 דקה</button>
+                            <button onclick="adjustPlayerTimer(300)" class="px-2 py-0.5 bg-slate-900 hover:bg-slate-880 border border-slate-700 text-slate-300 rounded hover:text-cyan-400 transition-all font-bold">+5 דק׳</button>
+                            <button onclick="adjustPlayerTimer(-60)" class="px-2 py-0.5 bg-slate-900 hover:bg-slate-880 border border-slate-700 text-slate-300 rounded hover:text-red-400 transition-all font-bold">-1 דקה</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Layer Steps Tracker (17 Stages Flex Wrap Container) -->
+                <div class="flex flex-wrap gap-1 mb-8 text-center text-[9px] font-bold justify-center" id="player-badges-container">
+                    <!-- Dynamic Badges Gen L1 to L17 -->
+                </div>
+
+                <!-- Puzzle Display Container -->
+                <div id="puzzle-box" class="bg-slate-950 border border-slate-800 rounded-2xl p-6 min-h-[400px] flex flex-col justify-between">
+                    <!-- Dynamic Puzzle Content injected here by JS -->
+                </div>
+
+                <!-- Console feedback -->
+                <div class="mt-4 bg-slate-950 border border-slate-850 rounded-xl p-3 font-mono text-xs text-slate-400 h-24 overflow-y-auto" id="player-console-logs">
+                    <div>[SYSTEM] אתחול מערכת אבטחה משודרגת... 17 שכבות נעילה זוהו.</div>
+                    <div>[SYSTEM] נא לפענח את שכבה 1 לעיל. בהצלחה!</div>
+                </div>
+            </section>
+
+            <!-- 3. ADMIN / PROJECTOR DASHBOARD -->
+            <section id="view-admin" class="hidden max-w-6xl w-full bg-slate-900/90 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl relative">
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                    <!-- Left Column: Master Controls and Soundboard -->
+                    <div class="space-y-6 lg:border-l lg:border-slate-800 lg:pl-6">
+                        <!-- Main Timer Box -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center shadow-inner">
+                            <span class="text-xs text-slate-500 font-mono tracking-widest block mb-1">ספירה לאחור למשחק</span>
+                            <div id="admin-timer" class="text-5xl md:text-6xl font-mono font-black text-red-500 tracking-widest text-glow-red my-3">70:00</div>
+
+                            <!-- Timer Adjust Controls -->
+                            <div class="grid grid-cols-4 gap-1.5 mb-4">
+                                <button onclick="adjustAdminTimer(60)" class="px-2 py-1.5 text-xs bg-slate-900 hover:bg-slate-850 border border-slate-750 text-slate-300 rounded-lg font-bold transition-all hover:text-cyan-400">+1 דק׳</button>
+                                <button onclick="adjustAdminTimer(300)" class="px-2 py-1.5 text-xs bg-slate-900 hover:bg-slate-850 border border-slate-750 text-slate-300 rounded-lg font-bold transition-all hover:text-cyan-400">+5 דק׳</button>
+                                <button onclick="adjustAdminTimer(-60)" class="px-2 py-1.5 text-xs bg-slate-900 hover:bg-slate-850 border border-slate-750 text-slate-300 rounded-lg font-bold transition-all hover:text-red-400">-1 דק׳</button>
+                                <button onclick="resetAdminTimer()" class="px-2 py-1.5 text-xs bg-slate-900 hover:bg-slate-850 border border-slate-750 text-slate-300 rounded-lg font-bold transition-all hover:text-yellow-400">איפוס</button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="btn-timer-toggle" onclick="toggleAdminTimer()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-sm transition-all shadow-md font-sans">
+                                    ▶️ הפעל טיימר
+                                </button>
+                                <button onclick="triggerSirenAlarm()" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg text-sm transition-all shadow-md glow-red font-sans">
+                                    🚨 אזעקת סייבר
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Soundboard Panel -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5">
+                            <h3 class="text-sm font-bold text-slate-300 mb-3 flex items-center gap-1.5 border-b border-slate-800 pb-2">
+                                <span>🔊</span> לוח אפקטים קוליים (Soundboard)
+                            </h3>
+                            <div class="grid grid-cols-2 gap-2 text-xs font-sans">
+                                <button onclick="synthesizeSound('beep')" class="p-2.5 bg-slate-900 hover:bg-slate-850 text-slate-300 border border-slate-800 rounded-lg font-medium transition-all active:scale-95">💻 צליל קלדנית</button>
+                                <button onclick="synthesizeSound('success')" class="p-2.5 bg-emerald-950/40 hover:bg-emerald-900/40 text-emerald-400 border border-emerald-950 rounded-lg font-medium transition-all active:scale-95">✅ גישה אושרה</button>
+                                <button onclick="synthesizeSound('fail')" class="p-2.5 bg-red-950/40 hover:bg-red-900/40 text-red-400 border border-red-950 rounded-lg font-medium transition-all active:scale-95">❌ גישה נדחתה</button>
+                                <button onclick="synthesizeSound('win')" class="p-2.5 bg-cyan-950/40 hover:bg-cyan-900/40 text-cyan-400 border border-cyan-950 rounded-lg font-medium transition-all active:scale-95">🏆 מנצחים!</button>
+                            </div>
+                        </div>
+
+                        <!-- Instruction Console Broadcast -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5">
+                            <h3 class="text-sm font-bold text-slate-300 mb-2 font-sans">📢 הקרנת הודעת חירום</h3>
+                            <div class="flex gap-2">
+                                <input type="text" id="admin-broadcast-input" placeholder="הקלידו הודעה להקרנה..." class="flex-grow text-xs px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg focus:outline-none focus:border-cyan-500 text-slate-200">
+                                <button onclick="broadcastMessage()" class="px-3 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-lg transition-all font-sans">שלח</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right/Main Column: Team Tracker & Board -->
+                    <div class="lg:col-span-2 space-y-6">
+
+                        <!-- Real-time Ticker Broadcast Box -->
+                        <div class="bg-slate-950 border border-cyan-500/30 rounded-2xl p-4 overflow-hidden relative min-h-[64px] flex items-center">
+                            <div class="absolute right-0 top-0 bottom-0 bg-cyan-500 text-slate-950 px-3 flex items-center justify-center font-bold text-xs uppercase tracking-wider z-10 font-sans">
+                                שידור חי
+                            </div>
+                            <div class="w-full pr-28 text-sm text-cyan-400 font-mono font-bold whitespace-nowrap overflow-hidden relative">
+                                <div id="live-ticker-text" class="inline-block animate-pulse">מערכות המחנה נפרצו! 17 קודים קריטיים דרושים לנטרול...</div>
+                            </div>
+                        </div>
+
+                        <!-- Team Progress Dashboard -->
+                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <div>
+                                    <h3 class="text-xl font-black text-slate-100 font-sans">לוח מעקב קבוצות (17 שלבים)</h3>
+                                    <p class="text-xs text-slate-400 font-sans">הקליקו על נוריות ההתקדמות (L1 עד L17) כדי לעדכן ידנית את מצב הקבוצות בשטח!</p>
+                                </div>
+                                <button onclick="openAddTeamModal()" class="px-4 py-2 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-xs font-bold transition-all font-sans">
+                                    ➕ הוסף צוות
+                                </button>
+                            </div>
+
+                            <!-- Teams Grid Tracker -->
+                            <div class="space-y-4" id="admin-teams-list">
+                                <!-- Dynamic Team Rows will build here -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+        <!-- FOOTER -->
+        <footer class="border-t border-slate-900 bg-slate-950 px-4 py-3 text-center text-xs text-slate-500 font-mono flex flex-col sm:flex-row justify-between items-center gap-2 max-w-7xl mx-auto w-full">
+            <span>© לוח בקרה משולב - משימת סייבר (17 שכבות אבטחה)</span>
+            <span>מצב שמע מסונתז מופעל (Web Audio Synthesis)</span>
+        </footer>
+    </div>
+
+    <!-- MODALS / DIALOGS -->
+    <!-- 1. Name Input Modal (before Interactive Mode) -->
+    <div id="modal-team-input" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-850 w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+            <h3 class="text-xl font-bold text-slate-100 mb-2 font-sans">הזנת פרטי משתמש</h3>
+            <p class="text-slate-400 text-sm mb-4 font-sans">הקלידו את שם הצוות או השם שלכם כדי לאתחל את מערכת פיצוח הקודים.</p>
+            <input type="text" id="input-player-team" value="צוות אלפא" onclick="this.focus()" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-bold text-base mb-4 font-sans">
+
+            <div class="flex justify-end gap-2 font-sans">
+                <button onclick="closeModal('modal-team-input')" class="px-4 py-2 text-slate-400 hover:text-slate-200 text-sm font-medium">ביטול</button>
+                <button onclick="submitPlayerTeam()" class="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-sm transition-all shadow-lg shadow-cyan-500/20">
+                    התחל משימה 🚀
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Add Team Modal (for Admin Tracker) -->
+    <div id="modal-add-team" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-850 w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+            <h3 class="text-xl font-bold text-slate-100 mb-2 font-sans">הוספת צוות חדש</h3>
+            <p class="text-slate-400 text-sm mb-4 font-sans">הקלידו שם לקבוצה שתתחרה במבצע "נעילת מחשב".</p>
+            <input type="text" id="input-admin-new-team" placeholder="למשל: צוות קוברה, שולחן 4" onclick="this.focus()" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl focus:outline-none focus:border-emerald-500 text-slate-100 font-bold text-base mb-4 font-sans">
+
+            <div class="flex justify-end gap-2 font-sans">
+                <button onclick="closeModal('modal-add-team')" class="px-4 py-2 text-slate-400 hover:text-slate-200 text-sm font-medium">ביטול</button>
+                <button onclick="submitNewTeam()" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-sm transition-all shadow-lg shadow-emerald-500/20">
+                    הוסף צוות לרשימה
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Win Game Success Screen -->
+    <div id="modal-game-win" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="text-center max-w-lg p-8 border border-emerald-500/30 bg-emerald-950/10 rounded-3xl glow-green relative overflow-hidden">
+            <span class="text-7xl block mb-4 animate-bounce">🏆</span>
+            <h2 class="text-4xl font-black bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent mb-3 font-sans">סייבר נעילה: בוטל בהצלחה!</h2>
+            <p class="text-slate-200 text-lg leading-relaxed mb-6 font-sans">
+                כל הכבוד! הצלחתם לפצח את כל 17 שכבות האבטחה המתוחכמות והקשות של האקרים, החזרתם את המזגנים ושיחררתם את חדר האוכל!
+            </p>
+
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl mb-6 font-mono text-xs text-slate-400">
+                <p class="font-bold text-emerald-400 mb-1 font-sans">נתוני פריצה סופיים:</p>
+                <p id="win-stats-team" class="font-sans">שם הצוות: צוות אלפא</p>
+                <p id="win-stats-time" class="font-sans">זמן שנותר: --:--</p>
+                <p class="text-emerald-500/80 mt-1">STATUS: CAMP SECURITY RESTORED 🟢</p>
+            </div>
+
+            <button onclick="goHome()" class="px-8 py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-black rounded-xl hover:brightness-110 shadow-lg shadow-cyan-500/20 transition-all font-sans">
+                חזרה למסך הבית
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. Game Over Screen -->
+    <div id="modal-game-over" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="text-center max-w-lg p-8 border border-red-500/30 bg-red-950/10 rounded-3xl glow-red relative overflow-hidden">
+            <span class="text-7xl block mb-4">⌛</span>
+            <h2 class="text-4xl font-black bg-gradient-to-r from-red-500 to-orange-400 bg-clip-text text-transparent mb-3 font-sans">תם הזמן המוקצב!</h2>
+            <p class="text-slate-200 text-lg leading-relaxed mb-6 font-sans">
+                מערכות ההאקרים ננעלו סופית. נסו שנית וגייסו את כל המאמצים המחשבתיים שלכם!
+            </p>
+
+            <button onclick="goHome()" class="px-8 py-3 bg-gradient-to-r from-red-500 to-orange-500 text-slate-950 font-black rounded-xl hover:brightness-110 shadow-lg shadow-red-500/20 transition-all font-sans">
+                נסו שוב מסך הבית
+            </button>
+        </div>
+    </div>
+
+    <!-- SOUND SYNTHESIZER AND INTERACTIVE LOGIC SCRIPT -->
+    <script>
+        // --- ALL GLOBAL VARIABLES ---
+        let audioCtx = null;
+        let isAudioMuted = false;
+        let currentView = 'landing';
+
+        // Timer States (Default 70 Minutes = 4200 Seconds)
+        let adminTimerSeconds = 70 * 60;
+        let adminTimerIsRunning = false;
+        let adminTimerInterval = null;
+
+        // Player States
+        let playerTeamName = "צוות אלפא";
+        let playerCurrentLayer = 1;
+        let playerTimerInterval = null;
+        let playerSecondsLeft = 70 * 60;
+
+        // Puzzle States
+        let currentPuzzleAnswer = "";
+        let selectedNumbers = []; // P2 Grid
+        let selectedBits = { 32: 0, 16: 0, 8: 0, 4: 0, 2: 0, 1: 0 }; // P4 6-Bit Binary
+        let secretLockCode = "738"; // P17 Mastermind
+
+        // Admin Scoreboard Default Teams - Expanded to 17 steps completed arrays
+        let adminTeamsList = [
+            { name: "צוות קוברה (שולחן 1)", currentLayer: 1, completed: Array(17).fill(false), isWinner: false },
+            { name: "צוות נשרים (שולחן 2)", currentLayer: 2, completed: [true, ...Array(16).fill(false)], isWinner: false },
+            { name: "צוות פנתר (שולחן 3)", currentLayer: 5, completed: [true, true, true, true, ...Array(13).fill(false)], isWinner: false },
+        ];
+
+        // --- SOUND SYNTH SYSTEM (Web Audio API) ---
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function toggleAudio() {
+            isAudioMuted = !isAudioMuted;
+            const btn = document.getElementById('audio-toggle-btn');
+            btn.innerHTML = isAudioMuted ? '🔇' : '🔊';
+        }
+
+        function playSynthTone(freq, type, duration, gainStart = 0.1) {
+            if (isAudioMuted) return;
+            initAudio();
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+                gainNode.gain.setValueAtTime(gainStart, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio play error:", e);
+            }
+        }
+
+        function synthesizeSound(style) {
+            switch (style) {
+                case 'beep':
+                    playSynthTone(1200, 'sine', 0.08, 0.05);
+                    break;
+                case 'success':
+                    playSynthTone(587.33, 'triangle', 0.15, 0.15); // D5
+                    setTimeout(() => {
+                        playSynthTone(880, 'triangle', 0.3, 0.15); // A5
+                    }, 120);
+                    break;
+                case 'fail':
+                    playSynthTone(150, 'sawtooth', 0.4, 0.2);
+                    break;
+                case 'win':
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, index) => {
+                        setTimeout(() => {
+                            playSynthTone(freq, 'sine', 0.3, 0.1);
+                        }, index * 100);
+                    });
+                    break;
+                case 'siren':
+                    playSirenSweep();
+                    break;
+                case 'tick':
+                    playSynthTone(800, 'sine', 0.02, 0.03);
+                    break;
+            }
+        }
+
+        function playSirenSweep() {
+            if (isAudioMuted) return;
+            initAudio();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.4);
+                osc.frequency.linearRampToValueAtTime(300, audioCtx.currentTime + 0.8);
+
+                gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.9);
+
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.0);
+            } catch (e) {}
+        }
+
+
+        // --- NAVIGATION HANDLERS ---
+        function switchView(viewName) {
+            synthesizeSound('beep');
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-player').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            currentView = viewName;
+
+            if (viewName === 'landing') {
+                clearInterval(playerTimerInterval);
+                clearInterval(adminTimerInterval);
+                adminTimerIsRunning = false;
+                const btn = document.getElementById('btn-timer-toggle');
+                if (btn) btn.innerHTML = "▶️ הפעל טיימר";
+            }
+        }
+
+        function goHome() {
+            switchView('landing');
+        }
+
+        // --- PLAYER MODE ---
+        function startPlayerMode() {
+            const modal = document.getElementById('modal-team-input');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    const input = document.getElementById('input-player-team');
+                    if (input) {
+                        input.focus();
+                        input.select();
+                    }
+                }, 100);
+            }
+        }
+
+        function submitPlayerTeam() {
+            const teamNameInput = document.getElementById('input-player-team').value.trim();
+            playerTeamName = teamNameInput || "צוות אלפא";
+            document.getElementById('player-team-name').innerText = playerTeamName;
+
+            closeModal('modal-team-input');
+            switchView('player');
+
+            playerCurrentLayer = 1;
+            playerSecondsLeft = 70 * 60;
+
+            // Build 17 Dynamic Badges
+            const container = document.getElementById('player-badges-container');
+            container.innerHTML = "";
+            for (let i = 1; i <= 17; i++) {
+                container.innerHTML += `
+                    <div id="step-badge-${i}" class="px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 transition-all font-mono text-[10px]">L${i}</div>
+                `;
+            }
+
+            updatePlayerBadges();
+            loadLayerPuzzle(1);
+
+            clearInterval(playerTimerInterval);
+            playerTimerInterval = setInterval(() => {
+                if (playerSecondsLeft <= 0) {
+                    clearInterval(playerTimerInterval);
+                    const gameOverModal = document.getElementById('modal-game-over');
+                    if (gameOverModal) {
+                        gameOverModal.classList.remove('hidden');
+                        gameOverModal.classList.add('flex');
+                    }
+                    synthesizeSound('fail');
+                    return;
+                }
+                playerSecondsLeft--;
+                if (playerSecondsLeft < 60 && playerSecondsLeft % 10 === 0) {
+                    synthesizeSound('tick');
+                }
+                updatePlayerTimerDisplay();
+            }, 1000);
+
+            logPlayerConsole("מערכת ההגנה הופעלה. אנא פענחו את השכבה הראשונה!");
+        }
+
+        function updatePlayerBadges() {
+            for (let i = 1; i <= 17; i++) {
+                const badge = document.getElementById(`step-badge-${i}`);
+                if (badge) {
+                    if (i < playerCurrentLayer) {
+                        badge.className = "px-2.5 py-1.5 rounded border border-emerald-500 bg-emerald-950/40 text-emerald-400 font-bold transition-all font-mono text-[10px]";
+                    } else if (i === playerCurrentLayer) {
+                        badge.className = "px-2.5 py-1.5 rounded border border-cyan-500 bg-cyan-950/20 text-cyan-400 font-bold transition-all animate-pulse font-mono text-[10px]";
+                    } else {
+                        badge.className = "px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 font-bold transition-all font-mono text-[10px]";
+                    }
+                }
+            }
+        }
+
+        // Display logs inside client terminal
+        function logPlayerConsole(msg) {
+            const consoleLogs = document.getElementById('player-console-logs');
+            if (consoleLogs) {
+                const timestamp = new Date().toLocaleTimeString('he-IL', { hour12: false });
+                consoleLogs.innerHTML += `<div>[${timestamp}] ${msg}</div>`;
+                consoleLogs.scrollTop = consoleLogs.scrollHeight;
+            }
+        }
+
+        function adjustPlayerTimer(amount) {
+            playerSecondsLeft = Math.max(0, playerSecondsLeft + amount);
+            updatePlayerTimerDisplay();
+            synthesizeSound('beep');
+        }
+
+        function updatePlayerTimerDisplay() {
+            const min = Math.floor(playerSecondsLeft / 60);
+            const sec = playerSecondsLeft % 60;
+            const timerEl = document.getElementById('player-timer');
+            if (timerEl) {
+                timerEl.innerText = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // --- DYNAMIC PUZZLES INTERACTIVE GENERATOR ---
+        function loadLayerPuzzle(layerNum) {
+            updatePlayerBadges();
+            const box = document.getElementById('puzzle-box');
+            if (!box) return;
+            box.innerHTML = "";
+
+            if (layerNum === 1) {
+                currentPuzzleAnswer = "129";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 1 // הצופן האלגברי</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-cyan-950 text-cyan-400 font-mono">LEVEL: 1/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300 font-medium">האקרים הצפינו את שרשרת קבצי המזגנים בעזרת סדרה אלגברית חסרה. מצאו את המספר הבא בסדרה כדי לשחרר את חסימת התקשורת הראשונה:</p>
+
+                        <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 text-center" dir="ltr">
+                            <span class="text-3xl md:text-4xl font-mono font-black text-cyan-400 tracking-wider text-glow-cyan">
+                                3, 5, 9, 17, 33, 65, <span class="border-b-2 border-dashed border-cyan-400 px-3 text-red-500 animate-pulse">?</span>
+                            </span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את המספר החסר (לחצו אנטר או על כפתור האימות):</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="player-ans-input" placeholder="הקלידו מספר..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת קוד</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 2) {
+                const gridNumbers = [14, 5, 19, 12, 8, 3, 22, 7, 10];
+                selectedNumbers = [];
+                currentPuzzleAnswer = "41";
+
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 2 // מבוך נתוני השרת</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-yellow-950 text-yellow-400 font-mono">LEVEL: 2/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">בכדי לעקוף את חומת האש השנייה, בחרו מספרים מתוך רשת הנתונים שחיבורם יחד נותן בדיוק את מספר הפורט של המזגן המרכזי: <strong class="text-yellow-400 text-base">41</strong>.</p>
+                        <p class="text-xs text-slate-500 font-semibold italic">💡 שימו לב: המערכת אינה מחשבת אוטומטית את הסכום! עשו את החישוב בעצמכם ובדקו את התשובה.</p>
+
+                        <div class="grid grid-cols-3 gap-3 max-w-xs mx-auto my-3" id="math-grid-container">
+                            ${gridNumbers.map((num, i) => `
+                                <button onclick="toggleGridNumber(this, ${num})" class="py-3 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-600 rounded-xl font-mono text-lg font-bold text-slate-300 transition-all">
+                                    ${num}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex justify-end p-3 bg-slate-900/60 rounded-xl border border-slate-800">
+                            <button onclick="verifyCurrentLayer()" class="px-6 py-2.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת חיבור נתונים</button>
+                        </div>
+                    </div>
+                `;
+            }
+            else if (layerNum === 3) {
+                currentPuzzleAnswer = "HACK";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 3 // צופן קיסר דיגיטלי</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-indigo-950 text-indigo-400 font-mono">LEVEL: 3/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300 font-medium">האקרים נעלו את הגישה לחדר האוכל בעזרת מילה מוצפנת. כדי לפענח אותה, קחו את המילה המוצפנת <strong class="text-cyan-400 font-bold">KDFN</strong> ו-<strong>הזיזו כל אות בדיוק 3 צעדים אחורה</strong> באלפבית האנגלי (למשל: D הופך ל-A, ו-E הופך ל-B).</p>
+
+                        <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 text-center" dir="ltr">
+                            <span class="text-3xl md:text-4xl font-mono font-black text-cyan-400 tracking-widest text-glow-cyan">
+                                KDFN
+                            </span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את מילת המפתח המקורית באנגלית (אותיות גדולות/CAPS):</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="player-ans-input" placeholder="הקלידו מילה..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black uppercase" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת מילה</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 4) {
+                selectedBits = { 32: 0, 16: 0, 8: 0, 4: 0, 2: 0, 1: 0 };
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 4 // מתג שער בינארי מורחב</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-pink-950 text-pink-400 font-mono">LEVEL: 4/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">הפעילו או כבו את מתגי הסיביות (Bits) כך שסכומם יהיה בדיוק המספר העשרוני <strong class="text-pink-400 text-base">43</strong>. שימו לב שישנן כעת 6 סיביות שונות!</p>
+
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 my-6" dir="ltr">
+                            ${[32, 16, 8, 4, 2, 1].map(bit => `
+                                <div class="text-center bg-slate-900/40 p-2 rounded-xl border border-slate-800">
+                                    <span class="block text-xs text-slate-500 font-mono mb-1">Value: ${bit}</span>
+                                    <button id="bit-btn-${bit}" onclick="toggleBitSwitch(${bit})" class="mx-auto w-14 h-14 rounded-xl border border-slate-750 bg-slate-950 flex flex-col items-center justify-center font-mono transition-all">
+                                        <span class="text-slate-600 text-[10px]">OFF</span>
+                                        <span class="text-lg font-bold text-slate-400">0</span>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex justify-end p-3 bg-slate-900/60 rounded-xl border border-slate-800">
+                            <button onclick="verifyCurrentLayer()" class="px-6 py-2.5 bg-pink-500 hover:bg-pink-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת סיביות</button>
+                        </div>
+                    </div>
+                `;
+            }
+            else if (layerNum === 5) {
+                currentPuzzleAnswer = "-85";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 5 // מטריצת נתיב שרתים קריטית</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-purple-950 text-purple-400 font-mono">LEVEL: 5/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">האקרים הקימו גריד שרתים מתקדם. פתרו את משוואת הניתוב הבאה כדי להתקדם (המשוואה והטבלה מסודרות משמאל לימין):</p>
+
+                        <div class="my-3 text-center" dir="ltr">
+                            <span class="text-purple-400 text-2xl md:text-3xl font-mono font-black text-glow-cyan">
+                                (A3 * B4) - (C2 + D1)
+                            </span>
+                        </div>
+
+                        <div class="bg-slate-900/80 rounded-xl border border-slate-800 overflow-hidden max-w-sm mx-auto text-center text-xs font-mono my-3" dir="ltr">
+                            <div class="grid grid-cols-5 bg-slate-950 border-b border-slate-800 py-1.5 font-bold text-slate-400">
+                                <div>Row</div><div>Col 1</div><div>Col 2</div><div>Col 3</div><div>Col 4</div>
+                            </div>
+                            <div class="grid grid-cols-5 border-b border-slate-850 py-1.5">
+                                <div class="font-bold text-slate-400 text-center">A</div><div>3</div><div>-5</div><div class="text-cyan-400 font-bold">8</div><div>12</div>
+                            </div>
+                            <div class="grid grid-cols-5 border-b border-slate-850 py-1.5">
+                                <div class="font-bold text-slate-400 text-center">B</div><div>-4</div><div>6</div><div>11</div><div class="text-cyan-400 font-bold">-9</div>
+                            </div>
+                            <div class="grid grid-cols-5 border-b border-slate-850 py-1.5">
+                                <div class="font-bold text-slate-400 text-center">C</div><div>7</div><div class="text-cyan-400 font-bold">14</div><div>-2</div><div>5</div>
+                            </div>
+                            <div class="grid grid-cols-5 py-1.5">
+                                <div class="font-bold text-slate-400 text-center">D</div><div class="text-cyan-400 font-bold">-1</div><div>8</div><div>3</div><div>15</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את התוצאה הסופית (כולל סימן המינוס במידה ויש):</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="player-ans-input" placeholder="הקלידו פתרון..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת נתיב</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 6) {
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 6 // פירמידת נתוני השרת</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-teal-950 text-teal-400 font-mono">LEVEL: 6/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">האקרים נעלו את זרימת הנתונים במבנה פירמידה. בכל שלב בפירמידה, הבלוק העליון הוא בדיוק <strong>סכום שני הבלוקים שמתחתיו</strong> (מימין ומשמאל). מצאו את הערכים של שלושת סימני השאלה [?] החסרים:</p>
+
+                        <div class="flex flex-col items-center gap-1.5 font-mono my-4">
+                            <!-- Row 4 (Top) -->
+                            <div class="w-16 h-10 bg-slate-900 border-2 border-cyan-500 rounded-lg flex items-center justify-center font-bold text-cyan-400">50</div>
+                            <!-- Row 3 -->
+                            <div class="flex gap-2">
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-700 rounded-lg flex items-center justify-center font-bold text-slate-300">24</div>
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-700 rounded-lg flex items-center justify-center font-bold text-red-400">[?3]</div>
+                            </div>
+                            <!-- Row 2 -->
+                            <div class="flex gap-2">
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center font-bold text-slate-400">13</div>
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center font-bold text-red-400">[?2]</div>
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center font-bold text-slate-400">15</div>
+                            </div>
+                            <!-- Row 1 (Bottom) -->
+                            <div class="flex gap-2">
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-850 rounded-lg flex items-center justify-center font-bold text-slate-500">6</div>
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-850 rounded-lg flex items-center justify-center font-bold text-red-400">[?1]</div>
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-850 rounded-lg flex items-center justify-center font-bold text-slate-500">4</div>
+                                <div class="w-16 h-10 bg-slate-900 border border-slate-850 rounded-lg flex items-center justify-center font-bold text-slate-500">11</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3 my-2">
+                            <div>
+                                <label class="text-[10px] text-slate-500 font-bold block mb-1">ערך בלוק [?1]:</label>
+                                <input type="number" id="pyramid-key-1" placeholder="ערך 1..." class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-teal-500 text-slate-100 font-mono text-center font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-500 font-bold block mb-1">ערך בלוק [?2]:</label>
+                                <input type="number" id="pyramid-key-2" placeholder="ערך 2..." class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-teal-500 text-slate-100 font-mono text-center font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-500 font-bold block mb-1">ערך בלוק [?3]:</label>
+                                <input type="number" id="pyramid-key-3" placeholder="ערך 3..." onkeydown="if(event.key === 'Enter') checkLayer6Hardened()" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-teal-500 text-slate-100 font-mono text-center font-bold">
+                            </div>
+                        </div>
+
+                        <button onclick="checkLayer6Hardened()" class="w-full py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת פירמידה</button>
+                    </div>
+                `;
+            }
+            else if (layerNum === 7) {
+                currentPuzzleAnswer = "4";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 7 // איזון מתח השרתים</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-emerald-950 text-emerald-400 font-mono">LEVEL: 7/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300 font-medium">כדי למנוע קצר בלוח הבקרה, מצאו את הערך של סימן השאלה במשוואה הבאה (נקראת משמאל לימין):</p>
+
+                        <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 text-center" dir="ltr">
+                            <span class="text-3xl md:text-4xl font-mono font-black text-cyan-400 tracking-wider text-glow-cyan">
+                                18 * <span class="border-b-2 border-dashed border-cyan-400 px-3 text-red-500 animate-pulse">?</span> - 20 = 52
+                            </span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את ערך סימן השאלה:</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="player-ans-input" placeholder="הקלידו פתרון..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אזן מערכת</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 8) {
+                currentPuzzleAnswer = "FIRE";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 8 // צופן ריבוע פוליביוס</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-indigo-950 text-indigo-400 font-mono">LEVEL: 8/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300 font-medium">פענחו את המילה המוצפנת על ידי קריאת הריבוע. שימו לב: **הספרה השמאלית (הראשונה משמאל) היא מספר השורה, והספרה הימנית היא מספר העמודה**.</p>
+
+                        <div class="flex items-center justify-center gap-4 py-2 bg-slate-900/80 rounded-xl border border-slate-800 max-w-sm mx-auto" dir="ltr">
+                            <div class="text-center"><span class="block text-[9px] text-slate-500">Step 1</span><span class="text-cyan-400 font-black font-mono text-base">21</span></div>
+                            <span class="text-slate-600 text-xs">➔</span>
+                            <div class="text-center"><span class="block text-[9px] text-slate-500">Step 2</span><span class="text-cyan-400 font-black font-mono text-base">24</span></div>
+                            <span class="text-slate-600 text-xs">➔</span>
+                            <div class="text-center"><span class="block text-[9px] text-slate-500">Step 3</span><span class="text-cyan-400 font-black font-mono text-base">42</span></div>
+                            <span class="text-slate-600 text-xs">➔</span>
+                            <div class="text-center"><span class="block text-[9px] text-slate-500">Step 4</span><span class="text-cyan-400 font-black font-mono text-base">15</span></div>
+                        </div>
+
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 overflow-hidden max-w-xs mx-auto text-center text-xs font-mono my-2" dir="ltr">
+                            <div class="grid grid-cols-6 border-b border-slate-800 pb-1 font-bold text-cyan-400">
+                                <div>שורה\\עמ'</div><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+                            </div>
+                            <div class="grid grid-cols-6 border-b border-slate-850 py-1 text-slate-300">
+                                <div class="font-bold text-cyan-400">1</div><div>A</div><div>B</div><div>C</div><div>D</div><div>E</div>
+                            </div>
+                            <div class="grid grid-cols-6 border-b border-slate-850 py-1 text-slate-300">
+                                <div class="font-bold text-cyan-400">2</div><div>F</div><div>G</div><div>H</div><div>I</div><div>K</div>
+                            </div>
+                            <div class="grid grid-cols-6 border-b border-slate-850 py-1 text-slate-300">
+                                <div class="font-bold text-cyan-400">3</div><div>L</div><div>M</div><div>N</div><div>O</div><div>P</div>
+                            </div>
+                            <div class="grid grid-cols-6 border-b border-slate-850 py-1 text-slate-300">
+                                <div class="font-bold text-cyan-400">4</div><div>Q</div><div>R</div><div>S</div><div>T</div><div>U</div>
+                            </div>
+                            <div class="grid grid-cols-6 py-1 text-slate-300">
+                                <div class="font-bold text-cyan-400">5</div><div>V</div><div>W</div><div>X</div><div>Y</div><div>Z</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את מילת המפתח באנגלית (CAPS LOCK):</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="player-ans-input" placeholder="הקלידו מילה..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black uppercase text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת צופן</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 9) {
+                currentPuzzleAnswer = "COMPUTER";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 9 // סריקת אבטחה של אנאגרם</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-orange-950 text-orange-400 font-mono">LEVEL: 9/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">האקרים בלבלו את אותיות פקודת ההפעלה המרכזית. סדרו מחדש את האותיות הבאות כדי ליצור מילת מחשב נפוצה ופשוטה באנגלית בת 8 אותיות:</p>
+
+                        <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 text-center" dir="ltr">
+                            <span class="text-3xl md:text-4xl font-mono font-black text-cyan-400 tracking-widest text-glow-cyan">
+                                R-E-P-M-O-C-U-T
+                            </span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את המילה באנגלית (CAPS LOCK):</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="player-ans-input" placeholder="הקלידו מילה..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black uppercase text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת מילה</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 10) {
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 10 // מפתח אבטחה RSA (פירוק לגורמים)</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-red-950 text-red-400 font-mono">LEVEL: 10/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">האקרים הצפינו את שרת הגיבוי בהצפנת RSA. המפתח הציבורי שנוצר הוא המספר <strong class="text-red-400 text-base font-mono">323</strong>. מצאו את שני המספרים הראשוניים (שונים מ-1) שמכפלתם (זה כפול זה) יוצרת בדיוק את 323:</p>
+
+                        <div class="grid grid-cols-2 gap-4 my-2">
+                            <div>
+                                <label class="text-[10px] text-slate-500 font-bold block mb-1">המספר הראשוני הקטן:</label>
+                                <input type="number" id="rsa-key-1" placeholder="מספר א'..." class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-red-500 text-slate-100 font-mono text-lg font-black text-center">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-500 font-bold block mb-1">המספר הראשוני הגדול:</label>
+                                <input type="number" id="rsa-key-2" placeholder="מספר ב'..." onkeydown="if(event.key === 'Enter') checkLayer10RSA()" class="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-red-500 text-slate-100 font-mono text-lg font-black text-center">
+                            </div>
+                        </div>
+
+                        <button onclick="checkLayer10RSA()" class="w-full py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl transition-all font-sans shadow-lg shadow-red-500/20">פרוץ מפתח הצפנה</button>
+                    </div>
+                `;
+            }
+            else if (layerNum === 11) {
+                currentPuzzleAnswer = "68";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 11 // סדרת פיבונאצ'י מוכפלת</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-cyan-950 text-cyan-400 font-mono">LEVEL: 11/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">מצאו את המספר הבא בסדרה המתוחכמת הבאה כדי להתקדם:</p>
+
+                        <div class="bg-slate-900/60 p-6 rounded-xl border border-slate-800 text-center" dir="ltr">
+                            <span class="text-3xl md:text-4xl font-mono font-black text-cyan-400 tracking-wider text-glow-cyan">
+                                2, 4, 6, 10, 16, 26, 42, <span class="border-b-2 border-dashed border-cyan-400 px-3 text-red-500 animate-pulse">?</span>
+                            </span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את המספר הבא:</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="player-ans-input" placeholder="הקלידו מספר..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת סדרה</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 12) {
+                currentPuzzleAnswer = "56";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 12 // כיול תדרי האנטנה</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-purple-950 text-purple-400 font-mono">LEVEL: 12/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">האקרים שיבשו את אנטנת ה-Wi-Fi. גלו את התדר של ערוץ 5 החסר כדי להתחבר מחדש, על פי החוקיות המתמטית הבאה:</p>
+
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2 text-center font-mono text-base" dir="rtl">
+                            <div>📡 ערוץ 1: <span class="text-cyan-400 font-bold">12</span></div>
+                            <div>📡 ערוץ 2: <span class="text-cyan-400 font-bold">20</span></div>
+                            <div>📡 ערוץ 3: <span class="text-cyan-400 font-bold">30</span></div>
+                            <div>📡 ערוץ 4: <span class="text-cyan-400 font-bold">42</span></div>
+                            <div>📡 ערוץ 5: <span class="text-red-500 font-black animate-pulse">[?]</span></div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את הערך של ערוץ 5:</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="player-ans-input" placeholder="הקלידו מספר..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold rounded-xl transition-all font-sans">כייל תדר</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 13) {
+                currentPuzzleAnswer = "27";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 13 // גימטריה דיגיטלית של מפתח</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-emerald-950 text-emerald-400 font-mono">LEVEL: 13/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300 font-medium">אם נציב לכל אות באנגלית את מקומה באלפבית (A=1, B=2, C=3... Z=26). מהו סכום האותיות של המילה <strong class="text-emerald-400 text-base">CODE</strong>?</p>
+
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 text-center text-lg font-black text-cyan-400 font-mono" dir="ltr">
+                            C O D E
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">חשבו את הסכום והקלידו את התוצאה:</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="player-ans-input" placeholder="הקלידו פתרון..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-cyan-500 text-slate-100 font-mono text-lg font-black text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת ערך</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 14) {
+                currentPuzzleAnswer = "CODE";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 14 // צופן חומרה פיזי (מקלדת)</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-rose-950 text-rose-400 font-mono">LEVEL: 14/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">האקרים הצפינו את מילת המעקף על ידי הזזת כל אות מקורית **צעד אחד ימינה** במקלדת אנגלית סטנדרטית (למשל, האות <strong class="text-cyan-400">C</strong> הוחלפה ב-<strong class="text-cyan-400">V</strong> שנמצאת מימינה). המילה המוצפנת שהתקבלה היא:</p>
+
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 text-center" dir="ltr">
+                            <span class="text-3xl md:text-4xl font-mono font-black text-rose-400 tracking-widest text-glow-red animate-pulse">
+                                VPFR
+                            </span>
+                        </div>
+
+                        <!-- Interactive Virtual QWERTY Cheat Sheet -->
+                        <div class="bg-slate-950 border border-slate-850 p-3 rounded-xl text-center space-y-1.5 font-mono text-[10px] text-slate-400 relative overflow-hidden" dir="ltr">
+                            <div class="text-rose-400 font-sans font-bold text-xs">מפת מקלדת עזר לפיענוח (מקלדת QWERTY):</div>
+                            <div class="space-y-1">
+                                <div class="bg-slate-900/60 py-1 rounded tracking-wider text-slate-200">Q W E R T Y U I O P</div>
+                                <div class="bg-slate-900/60 py-1 rounded tracking-wider text-slate-200 pr-3">A S D F G H J K L</div>
+                                <div class="bg-slate-900/60 py-1 rounded tracking-wider text-slate-200 pr-6">Z X C V B N M</div>
+                            </div>
+                            <div class="text-[10px] text-emerald-400 font-sans font-medium mt-1">
+                                💡 כדי לפענח את <strong>VPFR</strong>, מצאו כל אות במקלדת וקחו את האות שנמצאת <strong>בדיוק משמאלה</strong>!
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את מילת המעקף המקורית (אותיות גדולות באנגלית):</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="player-ans-input" placeholder="הקלידו מילה..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-rose-500 text-slate-100 font-mono text-lg font-black text-center uppercase" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold rounded-xl transition-all font-sans">פרוץ מפתח</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 15) {
+                currentPuzzleAnswer = "8";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 15 // איזון לחץ נוזל הקירור</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-sky-950 text-sky-400 font-mono">LEVEL: 15/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">בכדי לאזן את לחץ המים לקירור שרת הליבה, עליכם לקבוע את קצב הזרימה המדויק בצינור ג'. על פי נתוני הלחץ המשולבים הבאים:</p>
+
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 space-y-2 font-mono text-xs md:text-sm text-right" dir="rtl">
+                            <div>💧 צינור א' + צינור ב' = <span class="text-cyan-400 font-bold font-mono">15</span> ליטר בשנייה.</div>
+                            <div>💧 צינור ב' + צינור ג' = <span class="text-cyan-400 font-bold font-mono">18</span> ליטר בשנייה.</div>
+                            <div>💧 צינור א' + צינור ג' = <span class="text-cyan-400 font-bold font-mono">13</span> ליטר בשנייה.</div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">מהו קצב הזרימה בצינור ג' בלבד (מספר שלם)?</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="player-ans-input" placeholder="הקלידו קצב זרימה..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-sky-500 text-slate-100 font-mono text-lg font-black text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אזן קירור</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 16) {
+                currentPuzzleAnswer = "SECURE";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 16 // צופן אטב"ש אנגלי רשמי</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-indigo-950 text-indigo-400 font-mono">LEVEL: 16/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300">פענחו את מילת המעקף הבאה המוצפנת בצופן אטב"ש אנגלי רשמי (A הופכת ל-Z, B ל-Y וכו'). היעזרו בלוח הפענוח שמתחת למילה:</p>
+
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 text-center">
+                            <span class="text-3xl font-mono font-black text-cyan-400 tracking-widest text-glow-cyan">
+                                HVXFIV
+                            </span>
+                        </div>
+
+                        <!-- Atbash lookup table helper -->
+                        <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-[9px] sm:text-[10px] font-mono text-slate-400 text-center space-y-1" dir="ltr">
+                            <div class="text-cyan-400 font-bold">לוח פענוח אטב"ש אנגלי:</div>
+                            <div class="whitespace-nowrap overflow-x-auto pb-1">
+                                A↔Z | B↔Y | C↔X | D↔W | E↔V | F↔U | G↔T | H↔S | I↔R | J↔Q | K↔P | L↔O | M↔N
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">הקלידו את מילת המעקף המקורית (אותיות גדולות/CAPS):</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="player-ans-input" placeholder="מילה באנגלית..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') verifyCurrentLayer()" class="flex-grow px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl focus:outline-none focus:border-indigo-500 text-slate-100 font-mono text-lg font-black uppercase text-center" autofocus>
+                                <button onclick="verifyCurrentLayer()" class="px-6 py-2 bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold rounded-xl transition-all font-sans">אמת מילה</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('player-ans-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+            else if (layerNum === 17) {
+                secretLockCode = "738";
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+                            <span class="text-xs font-mono text-cyan-400 font-bold uppercase">שכבה 17 // ליבת הסופר-מחשב המרכזית</span>
+                            <span class="px-2 py-0.5 text-[10px] rounded bg-red-950 text-red-400 font-mono">LEVEL: 17/17</span>
+                        </div>
+                        <p class="text-sm text-slate-300 font-sans">הגעתם לליבת המערכת הסופית! עליכם לפצח קוד נעילה דינמי בן 3 ספרות ייחודיות ושונות (ללא כפילויות). המערכת תסמן לכם רמזים בכל ניסיון:</p>
+
+                        <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-850 grid grid-cols-2 gap-2 text-xs font-sans">
+                            <div class="flex items-center gap-2">
+                                <span class="text-emerald-400 text-sm">🎯</span>
+                                <span class="text-slate-300"><strong class="text-emerald-400">בול:</strong> ספרה נכונה במיקום הנכון.</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-yellow-400 text-sm">💥</span>
+                                <span class="text-slate-300"><strong class="text-yellow-400">פגיעה:</strong> ספרה נכונה במיקום שגוי.</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 font-sans">
+                            <div class="flex gap-2" dir="ltr">
+                                <input type="text" maxlength="3" id="core-code-input" placeholder="3 ספרות..." onclick="this.focus()" onkeydown="if(event.key === 'Enter') guessCoreCode()" class="flex-grow px-4 py-2 bg-slate-900 border border-slate-800 rounded-xl text-center text-xl font-mono font-black text-slate-200 focus:outline-none focus:border-red-500" autofocus>
+                                <button onclick="guessCoreCode()" class="px-6 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl transition-all glow-red">נסה לפרוץ</button>
+                            </div>
+
+                            <!-- Guesses list container -->
+                            <div class="h-28 overflow-y-auto border border-slate-850 rounded-xl bg-slate-950 p-2 space-y-1 font-mono text-xs" id="core-guesses-history" dir="ltr">
+                                <div class="text-slate-500 text-center py-4">ההיסטוריה ריקה. התחילו לנחש.</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    const input = document.getElementById('core-code-input');
+                    if (input) input.focus();
+                }, 150);
+            }
+        }
+
+        // --- DYNAMIC PUZZLES INDIVIDUAL RESOLUTION LOGIC ---
+        function verifyCurrentLayer() {
+            if (playerCurrentLayer === 1) {
+                checkLayer1();
+            } else if (playerCurrentLayer === 2) {
+                checkLayer2();
+            } else if (playerCurrentLayer === 3) {
+                checkLayer3();
+            } else if (playerCurrentLayer === 4) {
+                checkLayer4();
+            } else if (playerCurrentLayer === 5) {
+                checkLayer5();
+            } else if (playerCurrentLayer === 7) {
+                checkLayer7();
+            } else if (playerCurrentLayer === 8) {
+                checkLayer8();
+            } else if (playerCurrentLayer === 9) {
+                checkLayer9();
+            } else if (playerCurrentLayer === 11) {
+                checkLayer11();
+            } else if (playerCurrentLayer === 12) {
+                checkLayer12();
+            } else if (playerCurrentLayer === 13) {
+                checkLayer13();
+            } else if (playerCurrentLayer === 14) {
+                checkLayer14();
+            } else if (playerCurrentLayer === 15) {
+                checkLayer15();
+            } else if (playerCurrentLayer === 16) {
+                checkLayer16();
+            }
+        }
+
+        // L1: Series Checker
+        function checkLayer1() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim();
+            if (inputVal === "129") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 1 אושרה! מעבר לשכבה 2.");
+                playerCurrentLayer = 2;
+                loadLayerPuzzle(2);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("קוד שגוי לשכבה 1! מחשבים מסלול מחדש.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L2: Grid Numbers selector
+        function toggleGridNumber(btn, value) {
+            synthesizeSound('beep');
+            const idx = selectedNumbers.indexOf(value);
+            if (idx > -1) {
+                selectedNumbers.splice(idx, 1);
+                btn.className = "py-3 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-slate-600 rounded-xl font-mono text-lg font-bold text-slate-300 transition-all";
+            } else {
+                selectedNumbers.push(value);
+                btn.className = "py-3 bg-cyan-950/60 border-2 border-cyan-400 rounded-xl font-mono text-lg font-black text-cyan-300 transition-all glow-cyan";
+            }
+        }
+
+        function checkLayer2() {
+            const total = selectedNumbers.reduce((acc, curr) => acc + curr, 0);
+            if (total === 41) {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 2 אושרה! שרת המזגנים הופעל.");
+                playerCurrentLayer = 3;
+                loadLayerPuzzle(3);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("חיבור נתונים לא תקין! נסו שוב את החישוב.");
+            }
+        }
+
+        // L3: Caesar Cipher
+        function checkLayer3() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim().toUpperCase();
+            if (inputVal === "HACK") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 3 אושרה! צופן קיסר פוענח בהצלחה.");
+                playerCurrentLayer = 4;
+                loadLayerPuzzle(4);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("מילת מפתח שגויה! נסו להזיז את האותיות באלפבית.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L4: Binary Switch
+        function toggleBitSwitch(bit) {
+            synthesizeSound('beep');
+            selectedBits[bit] = selectedBits[bit] === 0 ? 1 : 0;
+            const btn = document.getElementById(`bit-btn-${bit}`);
+            if (btn) {
+                if (selectedBits[bit] === 1) {
+                    btn.className = "w-14 h-14 rounded-xl border-2 border-pink-500 bg-pink-950/20 flex flex-col items-center justify-center font-mono transition-all glow-cyan animate-pulse";
+                    btn.innerHTML = `<span class="text-pink-400 text-xs font-sans">ON</span><span class="text-lg font-black text-pink-300">1</span>`;
+                } else {
+                    btn.className = "w-14 h-14 rounded-xl border border-slate-750 bg-slate-950 flex flex-col items-center justify-center font-mono transition-all";
+                    btn.innerHTML = `<span class="text-slate-600 text-[10px] font-sans">OFF</span><span class="text-lg font-bold text-slate-400">0</span>`;
+                }
+            }
+        }
+
+        function checkLayer4() {
+            let sum = 0;
+            for (let bit in selectedBits) {
+                if (selectedBits[bit] === 1) {
+                    sum += parseInt(bit);
+                }
+            }
+
+            if (sum === 43) {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 4 אושרה! שערי הבייט הלוגיים נפתחו.");
+                playerCurrentLayer = 5;
+                loadLayerPuzzle(5);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("טעינה נכשלה! ערך הביטים לא תואם. נסו שוב.");
+            }
+        }
+
+        // L5: Server Grid Path
+        function checkLayer5() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim();
+            if (inputVal === "-85") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 5 אושרה! קואורדינטות השרת אומתו.");
+                playerCurrentLayer = 6;
+                loadLayerPuzzle(6);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("ערך נתיב לא נכון! בדקו שוב את הקואורדינטות בגריד.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // HARDENED L6: 3-blank pyramid validator
+        function checkLayer6Hardened() {
+            const key1 = parseInt(document.getElementById('pyramid-key-1').value);
+            const key2 = parseInt(document.getElementById('pyramid-key-2').value);
+            const key3 = parseInt(document.getElementById('pyramid-key-3').value);
+
+            if (key1 === 7 && key2 === 11 && key3 === 26) {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 6 אושרה! פירמידת הנתונים נפתרה בשלמותה.");
+                playerCurrentLayer = 7;
+                loadLayerPuzzle(7);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("ערכים שגויים בפירמידה! אנא בדקו את החישובים שלכם מחדש.");
+            }
+        }
+
+        // L7: Equation Balancing
+        function checkLayer7() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim();
+            if (inputVal === "4") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 7 אושרה! מתח המערכת התאזן.");
+                playerCurrentLayer = 8;
+                loadLayerPuzzle(8);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("חוסר איזון מתח! ערך הרכיב שגוי.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L8: Polybius Cipher (Accepts both FIRE and ERIF redundancy)
+        function checkLayer8() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim().toUpperCase();
+            if (inputVal === "FIRE" || inputVal === "ERIF") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 8 אושרה! הצופן המלכותי פוענח.");
+                playerCurrentLayer = 9;
+                loadLayerPuzzle(9);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("מילת מפתח בריבוע פוליביוס שגויה! בדקו שוב את הקואורדינטות.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L9: Computer Anagram
+        function checkLayer9() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim().toUpperCase();
+            if (inputVal === "COMPUTER") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 9 אושרה! פקודת ההפעלה הווירטואלית התקבלה.");
+                playerCurrentLayer = 10;
+                loadLayerPuzzle(10);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("מילת אנאגרם שגויה! נסו לסדר מחדש את האותיות למילת מחשב באנגלית.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // REVISED L10: Prime Factors RSA 323
+        function checkLayer10RSA() {
+            const key1 = parseInt(document.getElementById('rsa-key-1').value);
+            const key2 = parseInt(document.getElementById('rsa-key-2').value);
+
+            if ((key1 === 17 && key2 === 19) || (key1 === 19 && key2 === 17)) {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 10 אושרה! חסימת ה-RSA קרסה.");
+                playerCurrentLayer = 11;
+                loadLayerPuzzle(11);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("מפתחות אבטחה שגויים! המכפלה חייבת להיות בדיוק 323 והמספרים חייבים להיות ראשוניים.");
+            }
+        }
+
+        // L11: Multiplied Fibonacci Sequence
+        function checkLayer11() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim();
+            if (inputVal === "68") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 11 אושרה! הרכב הסדרה תקין.");
+                playerCurrentLayer = 12;
+                loadLayerPuzzle(12);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("קוד סדרה שגוי! בדקו את ההפרשים הלוגיים.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L12: Wi-Fi frequency series
+        function checkLayer12() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim();
+            if (inputVal === "56") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 12 אושרה! תדרי האנטנה כוילו בהצלחה.");
+                playerCurrentLayer = 13;
+                loadLayerPuzzle(13);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("תדר שגוי! בדקו את ההפרשים שגדלים בכל צעד: 8, 10, 12...");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L13: Word ASCII sum
+        function checkLayer13() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim();
+            if (inputVal === "27") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 13 אושרה! ערך הגימטריה נכון.");
+                playerCurrentLayer = 14;
+                loadLayerPuzzle(14);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("סכום שגוי! עברו אות אחר אות באלפבית האנגלי: C, O, D, E.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L14: Keyboard layout shift decoding
+        function checkLayer14() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim().toUpperCase();
+            if (inputVal === "CODE") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 14 אושרה! מפתח המעקף פוענח.");
+                playerCurrentLayer = 15;
+                loadLayerPuzzle(15);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("מילה לא נכונה! נסו לקחת את האותיות VPFR ולהחליק אותן צעד אחד שמאלה במקלדת.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L15: Cooling fluid system of equations
+        function checkLayer15() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim();
+            if (inputVal === "8") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 15 אושרה! קירור הליבה אומת ואוזן.");
+                playerCurrentLayer = 16;
+                loadLayerPuzzle(16);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("קצב זרימה לא נכון! בצעו חיסור של המשוואות כדי לבודד את צינור ג'.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L16: Atbash Cipher checker
+        function checkLayer16() {
+            const inputEl = document.getElementById('player-ans-input');
+            if (!inputEl) return;
+            const inputVal = inputEl.value.trim().toUpperCase();
+            if (inputVal === "SECURE") {
+                synthesizeSound('success');
+                logPlayerConsole("גישה לשכבה 16 אושרה! מילת המעקף התקבלה.");
+                playerCurrentLayer = 17;
+                loadLayerPuzzle(17);
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole("מילת אטב\"ש לא נכונה! זכרו לשקף את אותיות המילה באלפבית.");
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+        // L17: Mastermind Lock (The Core Finale)
+        function guessCoreCode() {
+            const inputEl = document.getElementById('core-code-input');
+            if (!inputEl) return;
+            const input = inputEl.value.trim();
+            const historyBox = document.getElementById('core-guesses-history');
+
+            if (input.length !== 3 || isNaN(input)) {
+                synthesizeSound('fail');
+                logPlayerConsole("שגיאה בליבה המרכזית: עליכם להזין בדיוק 3 ספרות.");
+                return;
+            }
+
+            const set = new Set(input);
+            if (set.size !== 3) {
+                synthesizeSound('fail');
+                logPlayerConsole("סורק בטיחות: קוד הליבה מורכב מספרות ייחודיות ללא חזרה!");
+                return;
+            }
+
+            let bulls = 0;
+            let hits = 0;
+
+            for (let i = 0; i < 3; i++) {
+                if (input[i] === secretLockCode[i]) {
+                    bulls++;
+                } else if (secretLockCode.includes(input[i])) {
+                    hits++;
+                }
+            }
+
+            if (historyBox.innerHTML.includes("ההיסטוריה ריקה")) {
+                historyBox.innerHTML = "";
+            }
+
+            historyBox.innerHTML = `
+                <div class="flex justify-between items-center py-1 border-b border-slate-900 last:border-0" dir="ltr">
+                    <span class="text-slate-300 font-bold text-sm tracking-widest">${input}</span>
+                    <div class="flex gap-2">
+                        <span class="bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded text-[10px] font-sans">🎯 בול: ${bulls}</span>
+                        <span class="bg-yellow-950 text-yellow-400 px-1.5 py-0.5 rounded text-[10px] font-sans">💥 פגיעה: ${hits}</span>
+                    </div>
+                </div>
+            ` + historyBox.innerHTML;
+
+            if (bulls === 3) {
+                synthesizeSound('win');
+                clearInterval(playerTimerInterval);
+
+                document.getElementById('win-stats-team').innerText = `שם הצוות: ${playerTeamName}`;
+                const min = Math.floor(playerSecondsLeft / 60);
+                const sec = playerSecondsLeft % 60;
+                document.getElementById('win-stats-time').innerText = `זמן שנותר: ${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+
+                const winModal = document.getElementById('modal-game-win');
+                if (winModal) {
+                    winModal.classList.remove('hidden');
+                    winModal.classList.add('flex');
+                }
+                logPlayerConsole("המערכת הליבתית הופעלה מחדש בהצלחה! הקייטנה ניצלה!");
+            } else {
+                synthesizeSound('fail');
+                logPlayerConsole(`ניסיון קוד ליבה נכשל: ${input} (בול: ${bulls}, פגיעה: ${hits}). המשך לנסות!`);
+                inputEl.value = "";
+                inputEl.focus();
+            }
+        }
+
+
+        // --- ADMIN / GAME MASTER LOGIC ---
+        function startAdminMode() {
+            switchView('admin');
+            renderAdminTeams();
+            resetAdminTimer();
+        }
+
+        function renderAdminTeams() {
+            const container = document.getElementById('admin-teams-list');
+            if (!container) return;
+            container.innerHTML = "";
+
+            adminTeamsList.forEach((team, index) => {
+                container.innerHTML += `
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all hover:bg-slate-900/80">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xl">🏆</span>
+                            <div>
+                                <h4 class="font-bold text-slate-100 text-base font-sans">${team.name}</h4>
+                                <span class="text-xs text-slate-400 font-mono">
+                                    סטטוס: ${team.currentLayer > 17 ? '<span class="text-emerald-400 font-bold font-sans">המשימה הושלמה! 👑</span>' : 'מפצח שכבה ' + team.currentLayer}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 17 Progress indicator steps -->
+                        <div class="flex items-center gap-1 flex-wrap justify-center" dir="ltr">
+                            ${Array.from({length: 17}, (_, i) => i + 1).map(layer => {
+                                let statusClass = "bg-slate-800 border-slate-700 text-slate-600";
+                                if (team.completed[layer - 1]) {
+                                    statusClass = "bg-emerald-500/20 border-emerald-500 text-emerald-400 glow-green font-black";
+                                } else if (team.currentLayer === layer && team.currentLayer <= 17) {
+                                    statusClass = "bg-yellow-500/20 border-yellow-500 text-yellow-400 animate-pulse font-bold";
+                                }
+                                return `
+                                    <button onclick="toggleTeamLayerStatus(${index}, ${layer})" class="w-7 h-7 rounded border flex items-center justify-center font-mono text-[9px] transition-all hover:scale-105 ${statusClass}" title="סמן שלב ${layer} כהושלם">
+                                        L${layer}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="flex gap-1.5">
+                            <button onclick="changeTeamLayer(${index}, -1)" class="p-1.5 bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-lg text-xs" title="הורד שלב">-</button>
+                            <button onclick="changeTeamLayer(${index}, 1)" class="p-1.5 bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800 rounded-lg text-xs" title="העלה שלב">+</button>
+                            <button onclick="removeAdminTeam(${index})" class="p-1.5 bg-red-950/20 hover:bg-red-900/40 text-red-400 border border-red-950/50 rounded-lg text-xs" title="מחק קבוצה">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleTeamLayerStatus(teamIdx, layerNum) {
+            synthesizeSound('beep');
+            const team = adminTeamsList[teamIdx];
+            team.completed[layerNum - 1] = !team.completed[layerNum - 1];
+
+            let nextLayer = 1;
+            for (let i = 0; i < 17; i++) {
+                if (team.completed[i]) {
+                    nextLayer = i + 2;
+                }
+            }
+            team.currentLayer = Math.min(nextLayer, 18);
+
+            if (team.currentLayer === 18) {
+                triggerLiveTicker(`🏆 הצוות ${team.name} פיצח את הליבה והשלים את כל 17 השלבים!`);
+                synthesizeSound('win');
+            } else {
+                triggerLiveTicker(`⚙️ עדכון: ${team.name} התקדם לשכבת ההגנה הבאה (L${team.currentLayer}).`);
+            }
+
+            renderAdminTeams();
+        }
+
+        function changeTeamLayer(teamIdx, step) {
+            const team = adminTeamsList[teamIdx];
+            team.currentLayer = Math.max(1, Math.min(18, team.currentLayer + step));
+
+            for (let i = 0; i < 17; i++) {
+                team.completed[i] = (i < (team.currentLayer - 1));
+            }
+
+            synthesizeSound('beep');
+            renderAdminTeams();
+        }
+
+        function removeAdminTeam(teamIdx) {
+            adminTeamsList.splice(teamIdx, 1);
+            synthesizeSound('fail');
+            renderAdminTeams();
+        }
+
+        function openAddTeamModal() {
+            const modal = document.getElementById('modal-add-team');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    const input = document.getElementById('input-admin-new-team');
+                    if (input) input.focus();
+                }, 100);
+            }
+        }
+
+        function submitNewTeam() {
+            const input = document.getElementById('input-admin-new-team').value.trim();
+            if (input) {
+                adminTeamsList.push({
+                    name: input,
+                    currentLayer: 1,
+                    completed: Array(17).fill(false),
+                    isWinner: false
+                });
+                synthesizeSound('success');
+                renderAdminTeams();
+                triggerLiveTicker(`🚀 צוות חדש גויס למבצע: ${input}`);
+                closeModal('modal-add-team');
+                document.getElementById('input-admin-new-team').value = "";
+            }
+        }
+
+        function triggerLiveTicker(msg) {
+            const ticker = document.getElementById('live-ticker-text');
+            if (ticker) {
+                ticker.innerText = msg;
+                synthesizeSound('beep');
+            }
+        }
+
+        function broadcastMessage() {
+            const input = document.getElementById('admin-broadcast-input');
+            if (input) {
+                const text = input.value.trim();
+                if (text) {
+                    triggerLiveTicker(`📢 הודעת מנהל: ${text}`);
+                    input.value = "";
+                }
+            }
+        }
+
+        function triggerSirenAlarm() {
+            synthesizeSound('siren');
+            const alarm = document.getElementById('alarm-overlay');
+            if (alarm) {
+                alarm.classList.remove('hidden');
+                alarm.classList.add('flex');
+                alarm.style.opacity = '1';
+
+                let flashCount = 0;
+                const flashInterval = setInterval(() => {
+                    alarm.style.opacity = alarm.style.opacity === '1' ? '0.3' : '1';
+                    flashCount++;
+                    if (flashCount > 6) {
+                        clearInterval(flashInterval);
+                        alarm.style.opacity = '1';
+                    }
+                }, 300);
+
+                triggerLiveTicker("⚠️ שימו לב: פרצת אבטחה גלובלית מתרחשת כעת!");
+            }
+        }
+
+        function dismissAlarm() {
+            synthesizeSound('beep');
+            const alarm = document.getElementById('alarm-overlay');
+            if (alarm) {
+                alarm.style.opacity = '0';
+                alarm.classList.remove('flex');
+                alarm.classList.add('hidden');
+            }
+        }
+
+
+        // --- ADMIN TIMER LOGIC ---
+        function toggleAdminTimer() {
+            const btn = document.getElementById('btn-timer-toggle');
+            if (!btn) return;
+
+            adminTimerIsRunning = !adminTimerIsRunning;
+
+            if (adminTimerIsRunning) {
+                btn.className = "px-4 py-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold rounded-lg text-sm transition-all shadow-md font-sans";
+                btn.innerHTML = "⏸️ השהה טיימר";
+
+                adminTimerInterval = setInterval(() => {
+                    if (adminTimerSeconds <= 0) {
+                        clearInterval(adminTimerInterval);
+                        adminTimerIsRunning = false;
+                        btn.className = "px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-sm transition-all shadow-md font-sans";
+                        btn.innerHTML = "▶️ הפעל טיימר";
+                        triggerSirenAlarm();
+                        return;
+                    }
+                    adminTimerSeconds--;
+                    updateAdminTimerDisplay();
+                }, 1000);
+            } else {
+                btn.className = "px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-sm transition-all shadow-md font-sans";
+                btn.innerHTML = "▶️ הפעל טיימר";
+                clearInterval(adminTimerInterval);
+            }
+        }
+
+        function adjustAdminTimer(amount) {
+            adminTimerSeconds = Math.max(0, adminTimerSeconds + amount);
+            updateAdminTimerDisplay();
+            synthesizeSound('beep');
+        }
+
+        function resetAdminTimer() {
+            adminTimerSeconds = 70 * 60; // 70 minutes
+            updateAdminTimerDisplay();
+            synthesizeSound('beep');
+        }
+
+        function updateAdminTimerDisplay() {
+            const min = Math.floor(adminTimerSeconds / 60);
+            const sec = adminTimerSeconds % 60;
+            const timerEl = document.getElementById('admin-timer');
+            if (timerEl) {
+                timerEl.innerText = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+            }
+        }
+
+
+        // --- UTILITIES ---
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
